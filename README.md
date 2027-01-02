@@ -58,7 +58,9 @@ PASSWORD=secret_sauce
 
 Select the environment with `TEST_ENV=qa` or `TEST_ENV=uat`. The default is `qa`.
 Optional settings are `BROWSER` (`chromium`, `firefox`, or `webkit`), `HEADLESS`
-(`true` or `false`), and `TIMEOUT_MS` (a positive number). For example:
+(`true` or `false`), `TIMEOUT_MS` (a positive number), and `INVALID_USERNAME`
+and `INVALID_PASSWORD`. Invalid credentials default to the configured credentials
+with `_invalid` appended. For example:
 
 ```powershell
 $env:TEST_ENV="uat"

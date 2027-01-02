@@ -1,4 +1,4 @@
-name: Playwright-bdd-framework
+name: BDDPlaywright Demo
 
 on:
   workflow_dispatch:
@@ -32,5 +32,26 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      - name: Create QA environment file
+        shell: bash
+        run: |
+          if [[ -z "$BASE_URL" || -z "$USERNAME" || -z "$PASSWORD" ]]; then
+            echo "::error::Set BASE_URL, USERNAME, and PASSWORD in the qa GitHub environment."
+            exit 1
+          fi
+          printf 'BASE_URL=%s\nUSERNAME=%s\nPASSWORD=%s\n' \
+            "$BASE_URL" "$USERNAME" "$PASSWORD" > config/.env.qa
+
       - name: Run BDD tests
         run: npm run test:bdd
+
+      - name: Upload BDD reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report
+          path: |
+            reports/cucumber-report.json
+            reports/cucumber-report.html
+            screenshots/
+          if-no-files-found: warn

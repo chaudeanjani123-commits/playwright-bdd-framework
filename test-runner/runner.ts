@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createHtmlReport } from '../utils/html-report';
@@ -49,6 +50,12 @@ async function main(): Promise<void> {
 
   await mkdir(reportsDirectory, { recursive: true });
   const exitCode = await runCucumber(cucumberArgs);
+
+  if (!existsSync(jsonReportPath)) {
+    console.error(`Cucumber did not create its JSON report; skipping HTML report generation.`);
+    process.exitCode = exitCode === 0 ? 1 : exitCode;
+    return;
+  }
 
   try {
     await createHtmlReport(jsonReportPath, htmlReportPath);

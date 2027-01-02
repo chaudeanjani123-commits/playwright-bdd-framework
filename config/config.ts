@@ -5,35 +5,43 @@ import dotenv from 'dotenv';
 export type BrowserName = 'chromium' | 'firefox' | 'webkit';
 
 export interface FrameworkConfig {
+  testEnvironment: 'qa' | 'uat';
   baseUrl: string;
   username: string;
   password: string;
+  
   browser: BrowserName;
   headless: boolean;
   timeout: number;
 }
 
-const testEnvironment = process.env.TEST_ENV ?? 'qa';
-const environmentFile = resolve(__dirname, `.env.${testEnvironment}`);
-
-if (!existsSync(environmentFile)) {
+const configuredEnvironment = (process.env.TEST_ENV ?? 'qa').toLowerCase();
+if (configuredEnvironment !== 'qa' && configuredEnvironment !== 'uat') {
   throw new Error(
-    `Environment file "${environmentFile}" was not found. Set TEST_ENV to "qa" or "uat".`,
+    `Unsupported TEST_ENV "${configuredEnvironment}". Choose "qa" or "uat".`,
   );
 }
+const testEnvironment = configuredEnvironment;
+const environmentFile = resolve(__dirname, `.env.${testEnvironment}`);
 
-// Override ambient variables such as Windows USERNAME with the selected test environment.
-const dotenvResult = dotenv.config({ path: environmentFile, override: true });
-if (dotenvResult.error) {
-  throw new Error(`Unable to load environment file "${environmentFile}".`, {
-    cause: dotenvResult.error,
-  });
+// Local env files are optional when CI supplies APP_* values directly.
+if (existsSync(environmentFile)) {
+  const dotenvResult = dotenv.config({ path: environmentFile, override: true });
+  if (dotenvResult.error) {
+    throw new Error(`Unable to load environment file "${environmentFile}".`, {
+      cause: dotenvResult.error,
+    });
+  }
 }
 
-function requiredEnvironmentValue(name: string): string {
-  const value = process.env[name]?.trim();
+function requiredEnvironmentValue(name: string, appName?: string): string {
+  const value = (appName ? process.env[appName] : undefined)?.trim()
+    || process.env[name]?.trim();
   if (!value) {
-    throw new Error(`Missing required environment variable "${name}" in ${environmentFile}.`);
+    const sources = appName ? `${appName} or ${name}` : name;
+    throw new Error(
+      `Missing required environment variable "${sources}". Set it in ${environmentFile} or the process environment.`,
+    );
   }
   return value;
 }
@@ -54,14 +62,14 @@ function readHeadless(): boolean {
 }
 
 function readTimeout(): number {
-  const timeout = Number(process.env.TIMEOUT_MS ?? 30000);
+  const timeout = Number(process.env.TIMEOUT_MS ?? process.env.TIMEOUT ?? 30000);
   if (!Number.isFinite(timeout) || timeout <= 0) {
-    throw new Error('TIMEOUT_MS must be a positive number.');
+    throw new Error('TIMEOUT_MS (or TIMEOUT) must be a positive number.');
   }
   return timeout;
 }
 
-const baseUrl = requiredEnvironmentValue('BASE_URL');
+const baseUrl = requiredEnvironmentValue('BASE_URL', 'APP_BASE_URL');
 try {
   new URL(baseUrl);
 } catch (error) {
@@ -71,9 +79,14 @@ try {
 }
 
 export const frameworkConfig: FrameworkConfig = {
+  testEnvironment,
   baseUrl,
-  username: requiredEnvironmentValue('USERNAME'),
-  password: requiredEnvironmentValue('PASSWORD'),
+  username: requiredEnvironmentValue('USERNAME', 'APP_USERNAME'),
+  password: requiredEnvironmentValue('PASSWORD', 'APP_PASSWORD'),
+  invalidUsername: process.env.INVALID_USERNAME?.trim()
+    || `${requiredEnvironmentValue('USERNAME', 'APP_USERNAME')}_invalid`,
+  invalidPassword: process.env.INVALID_PASSWORD?.trim()
+    || `${requiredEnvironmentValue('PASSWORD', 'APP_PASSWORD')}_invalid`,
   browser: readBrowser(),
   headless: readHeadless(),
   timeout: readTimeout(),

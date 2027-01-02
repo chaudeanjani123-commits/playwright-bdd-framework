@@ -16,8 +16,8 @@ When('I enter valid username and password', async function (this: CustomWorld) {
 
 When('I enter invalid username and password', async function (this: CustomWorld) {
   if (!this.loginPage) throw new Error('Login page was not initialized by the Before hook.');
-  await this.loginPage.enterUsername(`${frameworkConfig.username}_invalid`);
-  await this.loginPage.enterPassword(`${frameworkConfig.password}_invalid`);
+  await this.loginPage.enterUsername(frameworkConfig.invalidUsername);
+  await this.loginPage.enterPassword(frameworkConfig.invalidPassword);
 });
 
 When('I click the login button', async function (this: CustomWorld) {
